@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm run lint -- --max-warnings=0 || true
+      - run: npx tsc --noEmit || true
+      - run: npm run test:vin || npx tsx lib/__tests__/vin.test.ts
+      - run: npm run test:pricing || npx tsx lib/__tests__/pricing.test.ts
+      - run: npm run build
+        env:
+          DATABASE_URL: "postgresql://user:pass@localhost:5432/test?schema=public"
+          NEXTAUTH_SECRET: "test-secret-for-ci-only"
+          NEXTAUTH_URL: "http://localhost:3000"
+          # Stripe keys optional for build

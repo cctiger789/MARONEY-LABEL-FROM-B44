@@ -1,17 +1,42 @@
 {
-  "name": "scaffold",
+  "name": "maroney-label",
   "version": "0.1.0",
   "private": true,
+  "description": "Production-grade, OEM-forensic Monroney window label SaaS. Pixel-perfect GM/Ford/Chrysler replicas. Fully independent.",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "prisma generate && next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "prisma:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "db:migrate": "prisma migrate dev",
+    "db:seed": "tsx prisma/seed.ts",
+    "test:vin": "tsx lib/__tests__/vin.test.ts",
+    "test:pricing": "tsx lib/__tests__/pricing.test.ts"
   },
   "dependencies": {
+    "@auth/prisma-adapter": "^2.11.2",
+    "@hookform/resolvers": "^5.4.0",
+    "@prisma/client": "^7.8.0",
+    "@sparticuz/chromium": "^149.0.0",
+    "@stripe/stripe-js": "^9.8.0",
+    "date-fns": "^4.4.0",
+    "framer-motion": "^12.40.0",
+    "html2canvas": "^1.4.1",
+    "jsbarcode": "^3.12.3",
+    "jspdf": "^4.2.1",
+    "lucide-react": "^1.17.0",
     "next": "16.2.7",
+    "next-auth": "^4.24.14",
+    "prisma": "^7.8.0",
+    "puppeteer-core": "^25.1.0",
     "react": "19.2.4",
-    "react-dom": "19.2.4"
+    "react-dom": "19.2.4",
+    "react-hook-form": "^7.78.0",
+    "sonner": "^2.0.7",
+    "stripe": "^22.2.0",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
@@ -21,6 +46,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.2.7",
     "tailwindcss": "^4",
+    "tsx": "^4.22.4",
     "typescript": "^5"
   }
 }

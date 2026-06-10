@@ -1,0 +1,105 @@
+// Prisma schema for Maroney Label SaaS
+// Fully independent, no Base44 references.
+// PostgreSQL + Prisma
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  credits       Int       @default(3) // starting demo credits
+  isAdmin       Boolean   @default(false)
+  accounts      Account[]
+  sessions      Session[]
+  labels        Label[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Option {
+  id          String  @id @default(cuid())
+  oem         String  @default("GM")
+  code        String
+  name        String
+  description String?
+  price       Int     // price in whole USD (for replica simplicity; use cents in real if needed)
+  active      Boolean @default(true)
+  createdAt   DateTime @default(now())
+}
+
+model DestinationCharge {
+  id     String @id @default(cuid())
+  make   String
+  year   Int?
+  amount Int    // USD
+}
+
+model Label {
+  id                  String   @id @default(cuid())
+  userId              String
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vin                 String?
+  year                Int
+  make                String
+  model               String
+  trim                String?
+  engine              String?
+  drivetrain          String?
+  bodyStyle           String?
+  exteriorColor       String?
+  interiorColor       String?
+  baseMsrp            Int
+  destinationCharge   Int
+  optionsJson         String   // JSON.stringify(string[])
+  totalMsrp           Int
+  dealerName          String?
+  dealerPhone         String?
+  dealerAddress       String?
+  template            String   @default("gm_2000s")
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}

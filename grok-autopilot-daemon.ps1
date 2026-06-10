@@ -1,71 +1,77 @@
 # ==========================================================
-# GROK AUTOPILOT DAEMON
+# GROK AUTOPILOT DAEMON v3 - BULLETPROOF VERSION
 # MARONEY-LABEL-FROM-B44
 # Runs forever. Audits forever. Improves forever.
 # ==========================================================
 
-$ErrorActionPreference = "Stop"
+$ErrorActionPreference = "Continue"
+$SleepMinutes = 10
 
-Write-Host "=== GROK AUTOPILOT DAEMON STARTED ===" -ForegroundColor Cyan
-Write-Host "This process will continuously audit and improve the repo." -ForegroundColor Yellow
+Write-Host "=== GROK AUTOPILOT DAEMON v3 STARTED ===" -ForegroundColor Cyan
+Write-Host "Repo: MARONEY-LABEL-FROM-B44 | Fully autonomous nonstop mode" -ForegroundColor Yellow
+Write-Host "Press Ctrl+C to stop the daemon." -ForegroundColor DarkGray
 
 while ($true) {
+    $cycleStart = Get-Date
+    Write-Host ""
+    Write-Host "================================================================" -ForegroundColor Magenta
+    Write-Host "NEW AUTOPILOT CYCLE - $($cycleStart.ToString('yyyy-MM-dd HH:mm:ss'))" -ForegroundColor Magenta
+    Write-Host "================================================================" -ForegroundColor Magenta
 
-    Write-Host "`n--- NEW AUTOPILOT CYCLE ---`n" -ForegroundColor Magenta
+    try {
+        # Ensure we are in a git repo
+        if (!(Test-Path ".git")) {
+            Write-Host "ERROR: Not inside a Git repository. Exiting." -ForegroundColor Red
+            exit 1
+        }
 
-    # Ensure repo root
-    if (!(Test-Path ".git")) {
-        Write-Host "ERROR: Not in a Git repo. Exiting." -ForegroundColor Red
-        exit 1
-    }
+        # Get current branch
+        $currentBranch = git rev-parse --abbrev-ref HEAD
+        Write-Host "Current branch: $currentBranch" -ForegroundColor Cyan
 
-    # Sync with remote
-    Write-Host "Pulling latest changes..." -ForegroundColor Cyan
-    git checkout master
-    git pull origin master
+        # Pull latest changes
+        Write-Host "Pulling latest changes..." -ForegroundColor Cyan
+        git fetch origin
+        git checkout $currentBranch 2>$null
+        git pull origin $currentBranch --ff-only 2>$null
 
-    # Run Grok in full autonomous mode
-    Write-Host "Running Grok Build CLI autonomously..." -ForegroundColor Yellow
+        # Define objective as regular string (this fixes the parsing error)
+        $objective = "Perform a deep autonomous audit and continuous improvement pass on the MARONEY-LABEL-FROM-B44 repository. Focus areas (prioritize high impact): Fix all bugs and broken functionality. Modernize architecture and code quality. Greatly improve PDF generation (layout, speed, reliability, styling). Enhance VIN decoding accuracy and edge cases. Improve pricing logic, validation, and business rules. Add or improve tests, error handling, and logging. Enhance documentation and developer experience. Optimize performance and user experience. Make the app more robust, professional, and production-ready. Work completely autonomously. Make all changes yourself without asking for confirmation. After changes, verify everything still works. Commit high-quality improvements."
 
-    grok build `
-        --autonomous `
-        --no-confirm `
-        --max-steps 500 `
-        --allow-git-push `
-        --objective "
-Perform a full deep audit and improvement pass on the MARONEY-LABEL-FROM-B44 repository.
+        # Run Grok Build CLI autonomously
+        Write-Host ""
+        Write-Host ">>> Starting Grok Build CLI autonomous improvement pass..." -ForegroundColor Yellow
 
-Your responsibilities:
-- Analyze the entire codebase structure.
-- Identify issues, inconsistencies, missing files, unused code, and structural weaknesses.
-- Improve architecture, readability, maintainability, and performance.
-- Modernize patterns and fix all errors.
-- Improve PDF generation, VIN decoding, pricing logic, and validation.
-- Add missing tests and improve existing ones.
-- Clean up folder structure and enforce consistency.
-- Improve environment variable handling and configuration safety.
-- Ensure the project builds cleanly with no warnings.
-- Generate missing documentation or config files.
-- Make all changes automatically without asking for confirmation.
+        grok build `
+            --autonomous `
+            --no-confirm `
+            --max-steps 500 `
+            --allow-git-push `
+            --objective $objective
 
-Final goal:
-Transform MARONEY-LABEL-FROM-B44 into a clean, stable, production-ready, well-structured, and fully modernized codebase.
-"
+        Write-Host ""
+        Write-Host ">>> Grok Build CLI cycle finished." -ForegroundColor Green
 
-    # Commit leftover changes
-    Write-Host "Checking for uncommitted changes..." -ForegroundColor Cyan
-    $changes = git status --porcelain
+        # Commit any remaining changes
+        $changes = git status --porcelain
+        if ($changes) {
+            Write-Host "Changes detected - committing automatically..." -ForegroundColor Green
+            git add .
+            git commit -m "Grok Autopilot v3: automated deep improvement pass"
+            git push origin $currentBranch
+            Write-Host "Changes pushed successfully." -ForegroundColor Green
+        } else {
+            Write-Host "No additional changes to commit this cycle." -ForegroundColor DarkGray
+        }
 
-    if ($changes) {
-        Write-Host "Changes detected — committing..." -ForegroundColor Green
-        git add .
-        git commit -m "Grok Autopilot Daemon: automated improvements"
-        git push origin master
-    } else {
-        Write-Host "No remaining changes to commit." -ForegroundColor DarkGray
+    } catch {
+        Write-Host ""
+        Write-Host "!!! ERROR in this cycle: $($_.Exception.Message)" -ForegroundColor Red
+        Write-Host "The daemon will continue to the next cycle." -ForegroundColor Yellow
     }
 
     # Sleep before next cycle
-    Write-Host "Cycle complete. Sleeping for 10 minutes..." -ForegroundColor Cyan
-    Start-Sleep -Seconds 600
+    Write-Host ""
+    Write-Host "Cycle complete. Sleeping for $SleepMinutes minutes..." -ForegroundColor Cyan
+    Start-Sleep -Seconds ($SleepMinutes * 60)
 }

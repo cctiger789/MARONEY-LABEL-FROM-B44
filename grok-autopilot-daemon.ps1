@@ -4,8 +4,14 @@
 # Runs forever. Audits forever. Improves forever.
 # ==========================================================
 
-$ErrorActionPreference = "Continue"
+$ErrorActionPreference = "Stop"
 $SleepMinutes = 10
+
+trap {
+    Write-Host "Global error trapped: $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host "Continuing to next cycle..." -ForegroundColor Yellow
+    continue
+}
 
 Write-Host "=== GROK AUTOPILOT DAEMON v3 STARTED ===" -ForegroundColor Cyan
 Write-Host "Repo: MARONEY-LABEL-FROM-B44 | Fully autonomous nonstop mode" -ForegroundColor Yellow
@@ -35,10 +41,9 @@ while ($true) {
         git checkout $currentBranch 2>$null
         git pull origin $currentBranch --ff-only 2>$null
 
-        # Define objective as regular string (this fixes the parsing error)
+        # Objective string
         $objective = "Perform a deep autonomous audit and continuous improvement pass on the MARONEY-LABEL-FROM-B44 repository. Focus areas (prioritize high impact): Fix all bugs and broken functionality. Modernize architecture and code quality. Greatly improve PDF generation (layout, speed, reliability, styling). Enhance VIN decoding accuracy and edge cases. Improve pricing logic, validation, and business rules. Add or improve tests, error handling, and logging. Enhance documentation and developer experience. Optimize performance and user experience. Make the app more robust, professional, and production-ready. Work completely autonomously. Make all changes yourself without asking for confirmation. After changes, verify everything still works. Commit high-quality improvements."
 
-        # Run Grok Build CLI autonomously
         Write-Host ""
         Write-Host ">>> Starting Grok Build CLI autonomous improvement pass..." -ForegroundColor Yellow
 
@@ -70,7 +75,6 @@ while ($true) {
         Write-Host "The daemon will continue to the next cycle." -ForegroundColor Yellow
     }
 
-    # Sleep before next cycle
     Write-Host ""
     Write-Host "Cycle complete. Sleeping for $SleepMinutes minutes..." -ForegroundColor Cyan
     Start-Sleep -Seconds ($SleepMinutes * 60)

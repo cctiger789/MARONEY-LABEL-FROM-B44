@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
   if (!admin) return NextResponse.json({ error: 'Admin only' }, { status: 403 });
 
   const body = await req.json();
-  const { code, name, price, oem = 'GM' } = body;
+  const { code, name, price, oem = 'GM', category, yearFrom, yearTo, applicableMakes } = body;
 
   if (!code || !name || typeof price !== 'number') {
     return NextResponse.json({ error: 'code, name, and numeric price are required' }, { status: 400 });
@@ -37,6 +37,10 @@ export async function POST(req: NextRequest) {
       name: String(name).trim(),
       price: Math.round(price),
       oem: String(oem).trim() || 'GM',
+      category: category ? String(category).trim() : null,
+      yearFrom: yearFrom ? Number(yearFrom) : null,
+      yearTo: yearTo ? Number(yearTo) : null,
+      applicableMakes: applicableMakes ? String(applicableMakes).trim() : null,
       active: true,
     },
   });

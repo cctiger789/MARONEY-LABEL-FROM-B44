@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'; // optional; we use plain asserts for zero extra deps
+// Plain TSX tests (no vitest dep). Using simple asserts.
 import { getModelYearFromVIN, decodeVIN, buildDefaultConfigFromVIN, isValidVINFormat } from '../vin';
 
 console.log('Running VIN decoder tests (tsx)...');

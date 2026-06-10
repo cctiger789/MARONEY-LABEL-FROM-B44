@@ -59,15 +59,15 @@ while ($true) {
         $objective = "Perform a deep autonomous audit and continuous improvement pass on the MARONEY-LABEL-FROM-B44 repository. Focus areas (prioritize high impact): Fix all bugs and broken functionality. Modernize architecture and code quality. Greatly improve PDF generation (layout, speed, reliability, styling). Enhance VIN decoding accuracy and edge cases. Improve pricing logic, validation, and business rules. Add or improve tests, error handling, and logging. Enhance documentation and developer experience. Optimize performance and user experience. Make the app more robust, professional, and production-ready. Work completely autonomously. Make all changes yourself without asking for confirmation. After changes, verify everything still works. Commit high-quality improvements."
 
         Write-Host ""
-        Write-Host ">>> Starting Grok agent autonomous improvement pass..." -ForegroundColor Yellow
+        Write-Host ">>> Starting Grok autonomous improvement pass..." -ForegroundColor Yellow
 
-        # Compatible with current Grok Build TUI (no 'build' subcommand).
-        # Uses agent + bypassPermissions + high effort for deep autonomous work.
-        # Global flags must come before the subcommand for this Grok Build TUI version.
-        grok --always-approve --permission-mode bypassPermissions --effort max agent -p $objective
+        # Top-level single prompt with --always-approve for fully headless autonomous run.
+        # --effort max was removed because the grok-build model in this environment
+        # does not support the reasoningEffort parameter (caused 400 Bad Request).
+        grok --always-approve -p $objective
 
         Write-Host ""
-        Write-Host ">>> Grok agent cycle finished." -ForegroundColor Green
+        Write-Host ">>> Grok cycle finished." -ForegroundColor Green
 
         # Commit any remaining changes (best-effort; auto_push.ps1 targets master and may need update)
         $changes = git status --porcelain

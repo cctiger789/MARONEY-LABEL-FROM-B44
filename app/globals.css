@@ -46,6 +46,7 @@ body {
 
 .monroney-header.gmc { background: #0f294f; }
 .monroney-header.ford { background: #003478; }
+.monroney-header.ram { background: #1c2a4a; }
 .monroney-header.chrysler { background: #1c2a4a; }
 
 .monroney-brand {
@@ -102,6 +103,7 @@ body {
 
 .monroney-powertrain.gmc { background: #0f294f; }
 .monroney-powertrain.ford { background: #003478; }
+.monroney-powertrain.ram { background: #1c2a4a; }
 
 .monroney-body {
   display: flex;

@@ -8,6 +8,8 @@ import type { LabelConfig, OptionItem } from '../types';
  *   matching real GM (primary), extensible to Ford/Chrysler.
  * - Used for BOTH live browser preview AND high-fidelity PDF generation
  *   (via ReactDOMServer + puppeteer setContent for identical rendering).
+ * - Respects destinationCharge, transmission, mpg from config for accuracy.
+ * - Supports categorized options for better grouping in future UI.
  * - Includes correct VIN barcode quiet zone, EPA box, pricing breakdown,
  *   safety ratings, warranty, and mandatory novelty disclaimer.
  */
@@ -59,6 +61,7 @@ export default function MonroneyLabel({ config, options, dealer, forPrint = fals
   const model = config.model || (make.includes('GMC') ? 'JIMMY' : 'S-10');
   const trim = config.trim || 'LS';
   const engine = config.engine || (year < 2005 ? '4.3L V6 (190hp)' : '5.3L V8');
+  const transmission = config.transmission || (year < 2005 ? '5-Speed Manual / 4L60E Auto' : '6-Speed Automatic');
   const drivetrain = config.drivetrain || '4WD';
   const body = config.bodyStyle || 'Extended Cab';
   const ext = config.exteriorColor || 'Summit White';
@@ -66,7 +69,8 @@ export default function MonroneyLabel({ config, options, dealer, forPrint = fals
   const vin = (config.vin || `1GCCS14W6${String(year).slice(-2)}123456`).toUpperCase().slice(0, 17);
 
   const baseMsrp = config.baseMsrp || 18995;
-  const dest = 625; // era-correct for many classic GM; overridden in calc if needed
+  // Prefer explicit destinationCharge from config (builder / persisted label), fall back to era heuristic
+  const dest = typeof config.destinationCharge === 'number' ? config.destinationCharge : (year <= 2004 ? 625 : (year <= 2015 ? 895 : 1195));
   const selected = config.selectedOptionCodes || [];
 
   const selectedDetails = options.filter((o) => selected.includes(o.code));
@@ -92,10 +96,12 @@ export default function MonroneyLabel({ config, options, dealer, forPrint = fals
   const accentColor = isGMC ? '#0f294f' : isFord ? '#003478' : isRam ? '#1c2a4a' : '#9f1c1c';
   const headerBg = isGMC ? '#0f294f' : isFord ? '#003478' : isRam ? '#1c2a4a' : '#1a3560';
 
-  // EPA-ish numbers (illustrative, era-aware)
-  const isV6orSmall = engine.toLowerCase().includes('v6') || engine.includes('4.3') || engine.includes('2.2');
-  const city = isV6orSmall ? (year < 1995 ? 19 : 16) : (year < 2005 ? 15 : 18);
-  const hwy = isV6orSmall ? (year < 1995 ? 25 : 21) : (year < 2005 ? 19 : 24);
+  // EPA numbers: prefer persisted/config values (for reprint fidelity), else heuristic
+  const cfgCity = typeof config.mpgCity === 'number' ? config.mpgCity : undefined;
+  const cfgHwy = typeof config.mpgHwy === 'number' ? config.mpgHwy : undefined;
+  const isV6orSmall = engine.toLowerCase().includes('v6') || engine.includes('4.3') || engine.includes('2.2') || engine.toLowerCase().includes('i4');
+  const city = cfgCity ?? (isV6orSmall ? (year < 1995 ? 19 : 16) : (year < 2005 ? 15 : 18));
+  const hwy = cfgHwy ?? (isV6orSmall ? (year < 1995 ? 25 : 21) : (year < 2005 ? 19 : 24));
   const fuelCost = Math.round((city * 0.55 + hwy * 0.45) * -1.8 + 1650);
 
   // Standard equipment (period correct flavor)
@@ -157,17 +163,12 @@ export default function MonroneyLabel({ config, options, dealer, forPrint = fals
 
       {/* POWERTRAIN / KEY SPECS */}
       <div className={`monroney-powertrain ${headerClass}`} style={{ backgroundColor: headerBg }}>
-        {(isFord
-          ? [engine, '6-Speed Automatic', '3.55 Electronic-Locking Axle', 'P275/65R18 All-Terrain']
-          : isRam
-          ? [engine, '8-Speed Automatic', '3.92 Rear Axle', 'P275/55R20 All-Season']
-          : [
-              engine,
-              '5-Speed Manual / 4L60E Automatic',
-              '3.73 Axle Ratio',
-              'P235/75R15 All-Season Tires',
-            ]
-        ).map((t, i) => (
+        {[
+          engine,
+          transmission,
+          (isFord ? '3.55 Electronic-Locking Axle' : isRam ? '3.92 Rear Axle' : '3.73 Axle Ratio'),
+          (isFord ? 'P275/65R18 All-Terrain' : isRam ? 'P275/55R20 All-Season' : 'P235/75R15 All-Season Tires'),
+        ].map((t, i) => (
           <span key={i}>▸ {t}</span>
         ))}
       </div>
@@ -199,20 +200,27 @@ export default function MonroneyLabel({ config, options, dealer, forPrint = fals
           <div className="monroney-section-title" style={{ borderBottomColor: headerBg, color: headerBg }}>Factory-Ordered Options</div>
           <div className="monroney-options-list">
             {selectedDetails.length > 0 ? (
-              selectedDetails.map((opt) => {
-                const sign = opt.price < 0 ? '-' : '';
-                const val = Math.abs(opt.price);
-                return (
-                  <div key={opt.code} className="monroney-option-row">
-                    <span>
-                      <span className="monroney-option-code">{opt.code}</span> — {opt.name}
-                    </span>
-                    <span className="price-tag" style={{ fontWeight: 700 }}>
-                      {sign}${val}
-                    </span>
-                  </div>
-                );
-              })
+              // Sort by category then name for cleaner forensic look when categories present
+              [...selectedDetails]
+                .sort((a, b) => {
+                  const ca = (a.category || 'Other').localeCompare(b.category || 'Other');
+                  return ca !== 0 ? ca : a.name.localeCompare(b.name);
+                })
+                .map((opt) => {
+                  const sign = opt.price < 0 ? '-' : '';
+                  const val = Math.abs(opt.price);
+                  const catPrefix = opt.category ? `[${opt.category}] ` : '';
+                  return (
+                    <div key={opt.code} className="monroney-option-row">
+                      <span>
+                        <span className="monroney-option-code">{opt.code}</span> — {catPrefix}{opt.name}
+                      </span>
+                      <span className="price-tag" style={{ fontWeight: 700 }}>
+                        {sign}${val}
+                      </span>
+                    </div>
+                  );
+                })
             ) : (
               <div style={{ color: '#777', fontStyle: 'italic', padding: '3px 0' }}>No additional factory options</div>
             )}
@@ -266,7 +274,7 @@ export default function MonroneyLabel({ config, options, dealer, forPrint = fals
 
         <div className="monroney-epa-notes">
           Engine: {engine} • {isV6orSmall ? 'Central Sequential Fuel Injection' : 'Direct Injection'}<br />
-          Transmission: {drivetrain === '4WD' ? 'AutoTrac / 4WD' : 'Rear-Wheel Drive'}<br />
+          Transmission: {transmission}<br />
           The estimated annual fuel cost is based on 15,000 miles and $3.00/gal. Actual costs vary with options, driving conditions, and vehicle condition.
         </div>
 

@@ -63,11 +63,8 @@ while ($true) {
 
         # Compatible with current Grok Build TUI (no 'build' subcommand).
         # Uses agent + bypassPermissions + high effort for deep autonomous work.
-        grok agent `
-            --always-approve `
-            --permission-mode bypassPermissions `
-            --effort max `
-            -p $objective
+        # Global flags must come before the subcommand for this Grok Build TUI version.
+        grok --always-approve --permission-mode bypassPermissions --effort max agent -p $objective
 
         Write-Host ""
         Write-Host ">>> Grok agent cycle finished." -ForegroundColor Green
@@ -78,7 +75,10 @@ while ($true) {
             Write-Host "Changes detected - committing automatically..." -ForegroundColor Green
             git add .
             git commit -m "Grok Autopilot v3: automated deep improvement pass"
-            git push origin $currentBranch 2>&1 | Out-Null
+            $oldEap2 = $ErrorActionPreference
+            $ErrorActionPreference = 'Continue'
+            & git push origin $currentBranch 2>&1 | Out-Null
+            $ErrorActionPreference = $oldEap2
             Write-Host "Changes pushed (or push may require manual handling if branch protected)." -ForegroundColor Green
         } else {
             Write-Host "No additional changes to commit this cycle." -ForegroundColor DarkGray

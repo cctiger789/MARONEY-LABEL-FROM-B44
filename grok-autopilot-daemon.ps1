@@ -63,8 +63,9 @@ while ($true) {
 
         # Compatible with current Grok Build TUI (no 'build' subcommand).
         # Uses agent + bypassPermissions + high effort for deep autonomous work.
-        # Global flags must come before the subcommand for this Grok Build TUI version.
-        grok --always-approve --permission-mode bypassPermissions --effort max agent -p $objective
+        # Top-level -p/--single + global bypass flags for headless autonomous single-turn run.
+        # (The 'agent' subcommand does not accept -p in this version.)
+        grok --always-approve --permission-mode bypassPermissions --effort max -p $objective
 
         Write-Host ""
         Write-Host ">>> Grok agent cycle finished." -ForegroundColor Green

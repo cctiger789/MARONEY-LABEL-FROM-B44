@@ -1,0 +1,20 @@
+[2m2026-06-10T03:48:43.641143Z[0m [31mERROR[0m responses API error [3mstatus[0m[2m=[0m400 Bad Request [3merror_message[0m[2m=[0minvalid-argument: Model grok-build does not support parameter reasoningEffort.
+
+Request URL: https://cli-chat-proxy.grok.com/v1/responses [3mmodel_id[0m[2m=[0mgrok-build
+[2m2026-06-10T03:48:43.643537Z[0m [31mERROR[0m [3merror[0m[2m=[0mInternal error: {
+  "message": "API error (status 400 Bad Request): invalid-argument: Model grok-build does not support parameter reasoningEffort.\n\nRequest URL: https://cli-chat-proxy.grok.com/v1/responses",
+  "http_status": 400
+}
+[2m2026-06-10T03:48:43.644162Z[0m [31mERROR[0m [3merror[0m[2m=[0mInternal error: {
+  "message": "API error (status 400 Bad Request): invalid-argument: Model grok-build does not support parameter reasoningEffort.\n\nRequest URL: https://cli-chat-proxy.grok.com/v1/responses",
+  "http_status": 400
+}
+Internal error: {
+  "message": "API error (status 400 Bad Request): invalid-argument: Model grok-build does not support parameter reasoningEffort.\n\nRequest URL: https://cli-chat-proxy.grok.com/v1/responses",
+  "http_status": 400
+}
+Error: Internal error: {
+  "message": "API error (status 400 Bad Request): invalid-argument: Model grok-build does not support parameter reasoningEffort.\n\nRequest URL: https://cli-chat-proxy.grok.com/v1/responses",
+  "http_status": 400
+}
+warning: in the working copy of 'logs/autopilot-20260609-224838.out.log', LF will be replaced by CRLF the next time Git touches it

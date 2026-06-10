@@ -9,7 +9,7 @@ import { SEED_OPTIONS } from '../lib/pricing';
 async function main() {
   console.log('Seeding Maroney Label database (independent, no Base44)...');
 
-  // Options
+  // Options (rich fields for bettered database)
   await prisma.option.deleteMany({});
   await prisma.option.createMany({
     data: SEED_OPTIONS.map((o) => ({
@@ -18,12 +18,17 @@ async function main() {
       name: o.name,
       price: o.price,
       description: o.description || null,
+      category: o.category || null,
+      yearFrom: o.yearFrom || null,
+      yearTo: o.yearTo || null,
+      applicableMakes: o.applicableMakes || null,
+      sortOrder: 100,
       active: true,
     })),
   });
-  console.log(`Seeded ${SEED_OPTIONS.length} factory options.`);
+  console.log(`Seeded ${SEED_OPTIONS.length} factory options (with categories & applicability).`);
 
-  // Destination charges (historical + modern)
+  // Destination charges (historical + modern) — used as reference / future lookup
   await prisma.destinationCharge.deleteMany({});
   const dests = [
     { make: 'Chevrolet', year: null, amount: 995 },
@@ -32,6 +37,8 @@ async function main() {
     { make: 'Ram', year: null, amount: 1495 },
     { make: 'Chevrolet', year: 2002, amount: 625 },
     { make: 'GMC', year: 2002, amount: 625 },
+    { make: 'Chevrolet', year: 2018, amount: 1195 },
+    { make: 'Ford', year: 2019, amount: 1195 },
   ];
   await prisma.destinationCharge.createMany({ data: dests });
   console.log('Seeded destination charges.');

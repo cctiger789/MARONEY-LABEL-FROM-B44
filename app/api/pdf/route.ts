@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { prisma } from '@/lib/prisma';
 import { generateMonroneyPdf } from '@/lib/pdf';
-import { SEED_OPTIONS } from '@/lib/pricing';
-import type { LabelConfig } from '@/types';
+import { SEED_OPTIONS, getSelectedOptionsDetails, getDestinationFor } from '@/lib/pricing';
+import type { LabelConfig, OptionItem } from '@/types';
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession();
@@ -27,10 +27,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Label not found or access denied' }, { status: 404 });
     }
 
-    // Reconstruct config from stored snapshot
+    // Reconstruct config from stored snapshot for historical fidelity
     const selectedCodes: string[] = (() => {
       try { return JSON.parse(existing.optionsJson || '[]'); } catch { return []; }
     })();
+
+    // Prefer full option snapshot (prices/names/categories at time of original generation)
+    let optionsForRender: OptionItem[] = SEED_OPTIONS;
+    if (existing.optionsSnapshot) {
+      try {
+        const snap = JSON.parse(existing.optionsSnapshot);
+        if (Array.isArray(snap) && snap.length > 0) optionsForRender = snap as OptionItem[];
+      } catch {}
+    }
 
     const reprintConfig: LabelConfig = {
       vin: existing.vin || undefined,
@@ -39,16 +48,21 @@ export async function POST(req: NextRequest) {
       model: existing.model,
       trim: existing.trim || undefined,
       engine: existing.engine || undefined,
+      transmission: existing.transmission || undefined,
       drivetrain: existing.drivetrain || undefined,
       bodyStyle: existing.bodyStyle || undefined,
       exteriorColor: existing.exteriorColor || undefined,
       interiorColor: existing.interiorColor || undefined,
       baseMsrp: existing.baseMsrp,
+      destinationCharge: existing.destinationCharge,
       selectedOptionCodes: selectedCodes,
       dealerName: existing.dealerName || undefined,
       dealerPhone: existing.dealerPhone || undefined,
       dealerAddress: existing.dealerAddress || undefined,
       template: existing.template || 'gm_2000s',
+      mpgCity: existing.mpgCity ?? undefined,
+      mpgHwy: existing.mpgHwy ?? undefined,
+      fuelType: existing.fuelType || undefined,
     };
 
     const dealer = {
@@ -58,7 +72,7 @@ export async function POST(req: NextRequest) {
     };
 
     try {
-      const pdfBuffer = await generateMonroneyPdf(reprintConfig, SEED_OPTIONS, dealer);
+      const pdfBuffer = await generateMonroneyPdf(reprintConfig, optionsForRender, dealer);
       return new Response(new Uint8Array(pdfBuffer), {
         status: 200,
         headers: {
@@ -85,7 +99,18 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'No credits remaining. Purchase a label credit to continue.' }, { status: 402 });
   }
 
-  // Create persistent Label record
+  // Compute accurate destination & total at save time (uses config override or make/year heuristic)
+  const destCharge = typeof config.destinationCharge === 'number'
+    ? config.destinationCharge
+    : getDestinationFor(config.make || 'Chevrolet', Number(config.year));
+  const optsTotalAtSave = (body.selectedTotal as number) || 0;
+  const totalAtSave = (config.baseMsrp || 0) + destCharge + optsTotalAtSave;
+
+  // Snapshot the full selected option objects for future reprint price fidelity
+  const selectedCodesAtSave: string[] = config.selectedOptionCodes || [];
+  const snapshotOptions: OptionItem[] = getSelectedOptionsDetails(SEED_OPTIONS, selectedCodesAtSave);
+
+  // Create persistent Label record (rich snapshot for DB + labels)
   const label = await prisma.label.create({
     data: {
       userId: user.id,
@@ -95,14 +120,19 @@ export async function POST(req: NextRequest) {
       model: config.model,
       trim: config.trim || null,
       engine: config.engine || null,
+      transmission: config.transmission || null,
       drivetrain: config.drivetrain || null,
       bodyStyle: config.bodyStyle || null,
       exteriorColor: config.exteriorColor || null,
       interiorColor: config.interiorColor || null,
       baseMsrp: config.baseMsrp,
-      destinationCharge: 625,
-      optionsJson: JSON.stringify(config.selectedOptionCodes || []),
-      totalMsrp: config.baseMsrp + 625 + (body.selectedTotal || 0),
+      destinationCharge: destCharge,
+      optionsJson: JSON.stringify(selectedCodesAtSave),
+      optionsSnapshot: JSON.stringify(snapshotOptions),
+      totalMsrp: totalAtSave,
+      mpgCity: typeof config.mpgCity === 'number' ? config.mpgCity : null,
+      mpgHwy: typeof config.mpgHwy === 'number' ? config.mpgHwy : null,
+      fuelType: config.fuelType || null,
       dealerName: config.dealerName || null,
       dealerPhone: config.dealerPhone || null,
       dealerAddress: config.dealerAddress || null,

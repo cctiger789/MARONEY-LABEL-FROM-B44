@@ -61,14 +61,19 @@ model VerificationToken {
 }
 
 model Option {
-  id          String  @id @default(cuid())
-  oem         String  @default("GM")
-  code        String
-  name        String
-  description String?
-  price       Int     // price in whole USD (for replica simplicity; use cents in real if needed)
-  active      Boolean @default(true)
-  createdAt   DateTime @default(now())
+  id               String  @id @default(cuid())
+  oem              String  @default("GM")
+  code             String
+  name             String
+  description      String?
+  price            Int     // price in whole USD (for replica simplicity; use cents in real if needed)
+  category         String? // Powertrain | Comfort | Appearance | Safety | Package | Audio | Wheels | Emissions | Other
+  yearFrom         Int?
+  yearTo           Int?
+  applicableMakes  String? // comma sep e.g. "Chevrolet,GMC" or "*" for all
+  sortOrder        Int     @default(100)
+  active           Boolean @default(true)
+  createdAt        DateTime @default(now())
 }
 
 model DestinationCharge {
@@ -88,14 +93,20 @@ model Label {
   model               String
   trim                String?
   engine              String?
+  transmission        String?
   drivetrain          String?
   bodyStyle           String?
   exteriorColor       String?
   interiorColor       String?
   baseMsrp            Int
   destinationCharge   Int
-  optionsJson         String   // JSON.stringify(string[])
+  optionsJson         String   // JSON.stringify(string[]) codes for quick lookup
+  optionsSnapshot     String?  // JSON.stringify(full OptionItem[] at creation time) for historical price fidelity on reprints
   totalMsrp           Int
+  // Snapshot EPA / fuel for accurate historical reprints
+  mpgCity             Int?
+  mpgHwy              Int?
+  fuelType            String?
   dealerName          String?
   dealerPhone         String?
   dealerAddress       String?

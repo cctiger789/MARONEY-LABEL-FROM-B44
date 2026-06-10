@@ -134,10 +134,13 @@ Built autonomously per directive. No Base44 artifacts remain in the repository.
 Run `npm run dev`, visit `/builder`, and generate real OEM-looking Monroney replicas.
 
 **Continued work (this iteration)**:
-- Public `/api/options` + dynamic loading in builder (admin changes live).
-- Significantly upgraded multi-OEM visual fidelity (Ford, Ram/Chrysler header colors, powertrain text, accents).
-- Quick vehicle presets (S-10, Silverado, Tahoe, F-150).
-- Stripe success redirect handling + credit refresh.
-- Even stronger graceful degradation for pure demo / no-DB use.
+- Richer database: expanded Option (categories, yearFrom/To, applicableMakes), Label (transmission, mpgCity/Hwy, fuelType, optionsSnapshot for historical price fidelity on reprints, proper destinationCharge).
+- Dramatically expanded seed (50+ categorized RPO/options across GM/Ford/Ram, realistic prices).
+- Pricing engine: category grouping, vehicle filtering, improved dest/base heuristics.
+- MonroneyLabel: now respects destinationCharge/transmission/EPA from config, grouped option display, better powertrain, fixed dest calc (no more hard 625), Ram styling parity.
+- Builder: transmission + destination override + EPA fields (advanced), powerful options selector (search + OEM tabs + make/year aware), live total using dest.
+- Persistence & reprints: full snapshot of selected options at generation time; richer Label records.
+- Admin: create options with category/years/makes; table shows new metadata.
+- Tests + DX updated. Same component for preview/PDF. All changes keep demo resilience.
 
-All core goals remain met. The system is clean, build-passing, and increasingly feature-complete.
+All core goals remain met. The system is clean, build-passing, and increasingly feature-complete. Run `npm run db:push && npm run db:seed` after schema changes.

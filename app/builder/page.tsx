@@ -5,7 +5,7 @@ import { useSession, signIn, signOut } from 'next-auth/react';
 import { Download, CreditCard, LogIn, LogOut, RefreshCw, Save, AlertTriangle } from 'lucide-react';
 import MonroneyLabel from '@/components/MonroneyLabel';
 import type { LabelConfig, OptionItem } from '@/types';
-import { calculateTotalMsrp, getBaseMsrpForModel, getDestinationFor } from '@/lib/pricing';
+import { calculateTotalMsrp, getBaseMsrpForModel, getDestinationFor, filterOptionsForVehicle, groupOptionsByCategory } from '@/lib/pricing';
 import { buildDefaultConfigFromVIN, decodeVIN, isValidVINFormat } from '@/lib/vin';
 
 // Dynamic options — loaded from DB when available, falls back to high-quality seed
@@ -38,15 +38,20 @@ export default function BuilderPage() {
     model: 'S-10',
     trim: 'LS',
     engine: '2.2L 4-Cyl (120hp)',
+    transmission: '5-Speed Manual / 4L60E Automatic',
     drivetrain: 'RWD',
     bodyStyle: 'Regular Cab',
     exteriorColor: 'Summit White',
     interiorColor: 'Graphite',
     baseMsrp: 14595,
+    destinationCharge: 625,
     selectedOptionCodes: [],
     dealerName: 'Maroney Motors',
     dealerPhone: '(555) 867-5309',
     dealerAddress: '123 Classic Truck Lane, Detroit, MI',
+    mpgCity: 16,
+    mpgHwy: 21,
+    fuelType: 'Gasoline',
   });
 
   const [vinInput, setVinInput] = useState('');
@@ -55,6 +60,10 @@ export default function BuilderPage() {
   const [showBuy, setShowBuy] = useState(false);
   const [localCredits, setLocalCredits] = useState<number | null>(null); // optimistic / refreshed credits
   const [options, setOptions] = useState<OptionItem[]>([]);
+  // Options UI filters (bettered DB/labels experience)
+  const [optSearch, setOptSearch] = useState('');
+  const [optOemFilter, setOptOemFilter] = useState<'ALL' | 'GM' | 'Ford' | 'Ram'>('ALL');
+  const [showAdvanced, setShowAdvanced] = useState(false);
 
   const displayedCredits = localCredits ?? credits;
 
@@ -63,7 +72,10 @@ export default function BuilderPage() {
     [options, config.selectedOptionCodes]
   );
 
-  const destination = useMemo(() => getDestinationFor(config.make, Number(config.year)), [config.make, config.year]);
+  const destination = useMemo(
+    () => (typeof config.destinationCharge === 'number' ? config.destinationCharge : getDestinationFor(config.make, Number(config.year))),
+    [config.destinationCharge, config.make, config.year]
+  );
   const totalMsrp = useMemo(
     () => calculateTotalMsrp(config.baseMsrp, selectedOptions, config.selectedOptionCodes, destination),
     [config.baseMsrp, selectedOptions, config.selectedOptionCodes, destination]
@@ -306,10 +318,10 @@ export default function BuilderPage() {
               </div>
               <div className="flex flex-wrap gap-1.5 -mt-1 mb-1">
                 {[
-                  { label: 'S-10 2002', patch: { year: 2002, make: 'Chevrolet', model: 'S-10', trim: 'LS', engine: '2.2L 4-Cyl (120hp)', baseMsrp: 14595, bodyStyle: 'Regular Cab', drivetrain: 'RWD' } },
-                  { label: 'Silverado 1500', patch: { year: 2018, make: 'Chevrolet', model: 'Silverado 1500', trim: 'LT', engine: '5.3L V8', baseMsrp: 28995, bodyStyle: 'Crew Cab', drivetrain: '4WD' } },
-                  { label: 'Tahoe LS', patch: { year: 2016, make: 'Chevrolet', model: 'Tahoe', trim: 'LS', engine: '5.3L V8', baseMsrp: 38995, bodyStyle: '4-Door SUV', drivetrain: '4WD' } },
-                  { label: 'F-150 XLT', patch: { year: 2019, make: 'Ford', model: 'F-150', trim: 'XLT', engine: '5.0L V8', baseMsrp: 32995, bodyStyle: 'SuperCrew', drivetrain: '4WD' } },
+                  { label: 'S-10 2002', patch: { year: 2002, make: 'Chevrolet', model: 'S-10', trim: 'LS', engine: '2.2L 4-Cyl (120hp)', transmission: '5-Speed Manual / 4L60E Automatic', destinationCharge: 625, baseMsrp: 14595, bodyStyle: 'Regular Cab', drivetrain: 'RWD', mpgCity: 19, mpgHwy: 25 } },
+                  { label: 'Silverado 1500', patch: { year: 2018, make: 'Chevrolet', model: 'Silverado 1500', trim: 'LT', engine: '5.3L V8', transmission: '6-Speed Automatic', destinationCharge: 1195, baseMsrp: 28995, bodyStyle: 'Crew Cab', drivetrain: '4WD', mpgCity: 16, mpgHwy: 22 } },
+                  { label: 'Tahoe LS', patch: { year: 2016, make: 'Chevrolet', model: 'Tahoe', trim: 'LS', engine: '5.3L V8', transmission: '6-Speed Automatic', destinationCharge: 1195, baseMsrp: 38995, bodyStyle: '4-Door SUV', drivetrain: '4WD', mpgCity: 15, mpgHwy: 21 } },
+                  { label: 'F-150 XLT', patch: { year: 2019, make: 'Ford', model: 'F-150', trim: 'XLT', engine: '5.0L V8', transmission: '10-Speed Automatic', destinationCharge: 1195, baseMsrp: 32995, bodyStyle: 'SuperCrew', drivetrain: '4WD', mpgCity: 17, mpgHwy: 23 } },
                 ].map(p => (
                   <button
                     key={p.label}
@@ -348,10 +360,18 @@ export default function BuilderPage() {
                   <input value={config.engine || ''} onChange={(e) => update({ engine: e.target.value })} className="w-full border px-3 py-2 rounded text-sm" />
                 </div>
                 <div>
+                  <label className="text-xs text-neutral-500">Transmission</label>
+                  <input value={config.transmission || ''} onChange={(e) => update({ transmission: e.target.value })} className="w-full border px-3 py-2 rounded text-sm" />
+                </div>
+                <div>
                   <label className="text-xs text-neutral-500">Drivetrain</label>
                   <select value={config.drivetrain} onChange={(e) => update({ drivetrain: e.target.value })} className="w-full border px-3 py-2 rounded text-sm">
                     <option>RWD</option><option>4WD</option><option>AWD</option>
                   </select>
+                </div>
+                <div>
+                  <label className="text-xs text-neutral-500">Destination Charge</label>
+                  <input type="number" value={config.destinationCharge ?? ''} onChange={(e) => update({ destinationCharge: parseInt(e.target.value) || undefined })} className="w-full border px-3 py-2 rounded text-sm" placeholder="e.g. 995" />
                 </div>
                 <div>
                   <label className="text-xs text-neutral-500">Body Style</label>
@@ -373,6 +393,29 @@ export default function BuilderPage() {
                   <input value={config.interiorColor || ''} onChange={(e) => update({ interiorColor: e.target.value })} className="w-full border px-3 py-2 rounded text-sm" />
                 </div>
               </div>
+
+              {/* Advanced EPA / fuel snapshot (persisted for label accuracy & reprints) */}
+              <div className="pt-2">
+                <button type="button" onClick={() => setShowAdvanced(!showAdvanced)} className="text-[11px] text-neutral-500 underline">
+                  {showAdvanced ? 'Hide' : 'Show'} Advanced (EPA, Fuel, Override)
+                </button>
+                {showAdvanced && (
+                  <div className="grid grid-cols-3 gap-3 pt-2">
+                    <div>
+                      <label className="text-xs text-neutral-500">MPG City</label>
+                      <input type="number" value={config.mpgCity ?? ''} onChange={(e) => update({ mpgCity: parseInt(e.target.value) || undefined })} className="w-full border px-3 py-1.5 rounded text-sm" />
+                    </div>
+                    <div>
+                      <label className="text-xs text-neutral-500">MPG Hwy</label>
+                      <input type="number" value={config.mpgHwy ?? ''} onChange={(e) => update({ mpgHwy: parseInt(e.target.value) || undefined })} className="w-full border px-3 py-1.5 rounded text-sm" />
+                    </div>
+                    <div>
+                      <label className="text-xs text-neutral-500">Fuel Type</label>
+                      <input value={config.fuelType || ''} onChange={(e) => update({ fuelType: e.target.value })} className="w-full border px-3 py-1.5 rounded text-sm" />
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Dealer Branding */}
@@ -383,27 +426,59 @@ export default function BuilderPage() {
               <input placeholder="Address" value={config.dealerAddress || ''} onChange={(e) => update({ dealerAddress: e.target.value })} className="w-full border px-3 py-2 rounded text-sm" />
             </div>
 
-            {/* Options */}
+            {/* Options — bettered with search, OEM filter, vehicle-aware + categories */}
             <div className="bg-white border rounded-lg p-5">
-              <div className="font-semibold mb-3">Factory Options (RPO codes)</div>
-              <div className="grid grid-cols-1 gap-1.5 max-h-[280px] overflow-auto pr-1 text-sm">
-                {options.filter(o => o.oem === 'GM' || !o.oem).slice(0, 22).map((opt) => {
-                  const checked = config.selectedOptionCodes.includes(opt.code);
-                  return (
-                    <label key={opt.code} className="flex items-center justify-between border rounded px-3 py-1.5 hover:bg-neutral-50 cursor-pointer">
-                      <div className="flex items-center gap-2">
-                        <input type="checkbox" checked={checked} onChange={() => toggleOption(opt.code)} className="option-checkbox" />
-                        <span className="font-mono text-xs w-9 text-neutral-500">{opt.code}</span>
-                        <span>{opt.name}</span>
-                      </div>
-                      <span className={`price-tag text-xs font-bold ${opt.price < 0 ? 'text-emerald-600' : ''}`}>
-                        {opt.price < 0 ? `-$${Math.abs(opt.price)}` : `+$${opt.price}`}
-                      </span>
-                    </label>
-                  );
-                })}
+              <div className="font-semibold mb-2 flex items-center justify-between">
+                Factory Options (RPO / Option Codes)
+                <span className="text-[10px] text-neutral-500 font-normal">{selectedOptions.length} selected • {totalMsrp.toLocaleString()} total</span>
               </div>
-              <div className="text-[10px] text-neutral-500 mt-2">Prices are historical replica values. Add your own via admin in production.</div>
+
+              {/* Quick OEM + search filters */}
+              <div className="flex flex-wrap gap-1 mb-2">
+                {(['ALL','GM','Ford','Ram'] as const).map(oem => (
+                  <button key={oem} type="button" onClick={() => setOptOemFilter(oem)}
+                    className={`text-[10px] px-2 py-0.5 rounded border ${optOemFilter===oem ? 'bg-black text-white' : 'hover:bg-neutral-100'}`}>
+                    {oem}
+                  </button>
+                ))}
+                <input
+                  value={optSearch}
+                  onChange={e => setOptSearch(e.target.value)}
+                  placeholder="Search options..."
+                  className="flex-1 min-w-[120px] border px-2 py-0.5 text-xs rounded"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-1 max-h-[260px] overflow-auto pr-1 text-sm">
+                {(() => {
+                  let filtered = filterOptionsForVehicle(options, config.make, Number(config.year), config.model);
+                  if (optOemFilter !== 'ALL') {
+                    filtered = filtered.filter(o => (o.oem || 'GM').toUpperCase().includes(optOemFilter.toUpperCase()));
+                  }
+                  if (optSearch.trim()) {
+                    const q = optSearch.toLowerCase();
+                    filtered = filtered.filter(o => o.code.toLowerCase().includes(q) || o.name.toLowerCase().includes(q) || (o.category || '').toLowerCase().includes(q));
+                  }
+                  if (filtered.length === 0) return <div className="text-xs text-neutral-500 p-2">No matching options. Try clearing filters or add more via Admin.</div>;
+                  return filtered.slice(0, 40).map((opt) => {
+                    const checked = config.selectedOptionCodes.includes(opt.code);
+                    const cat = opt.category ? <span className="text-[9px] px-1 text-neutral-400">[{opt.category}]</span> : null;
+                    return (
+                      <label key={opt.code} className="flex items-center justify-between border rounded px-2.5 py-1 hover:bg-neutral-50 cursor-pointer">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <input type="checkbox" checked={checked} onChange={() => toggleOption(opt.code)} className="option-checkbox" />
+                          <span className="font-mono text-xs w-8 text-neutral-500 shrink-0">{opt.code}</span>
+                          <span className="truncate">{opt.name} {cat}</span>
+                        </div>
+                        <span className={`price-tag text-xs font-bold shrink-0 ${opt.price < 0 ? 'text-emerald-600' : ''}`}>
+                          {opt.price < 0 ? `-$${Math.abs(opt.price)}` : `+$${opt.price}`}
+                        </span>
+                      </label>
+                    );
+                  });
+                })()}
+              </div>
+              <div className="text-[10px] text-neutral-500 mt-2">Live catalog from DB (or seed). Admin adds options instantly. Use filters for large catalogs. Destination &amp; options affect TOTAL MSRP.</div>
             </div>
 
             {/* Actions */}

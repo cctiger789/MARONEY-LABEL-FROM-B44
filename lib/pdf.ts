@@ -88,11 +88,17 @@ export async function generateMonroneyPdf(
 const CRITICAL_MONRONEY_CSS = `
 .monroney-label { width:100%; max-width:820px; margin:0 auto; background:#fff; color:#000; font-family:Arial,Helvetica,"Helvetica Neue",system-ui,sans-serif; font-size:12px; line-height:1.25; border:3px solid #000; overflow:hidden; }
 .monroney-header { background:#1a3560; color:#fff; padding:8px 12px 6px; display:flex; justify-content:space-between; align-items:flex-end; }
+.monroney-header.gmc { background:#0f294f; }
+.monroney-header.ford { background:#003478; }
+.monroney-header.ram { background:#1c2a4a; }
 .monroney-brand { font-size:22px; font-weight:900; letter-spacing:2.5px; line-height:1; text-transform:uppercase; }
 .monroney-brand-sub { font-size:7px; letter-spacing:2.5px; color:#c0c8d8; text-transform:uppercase; margin-top:1px; }
 .monroney-vin-bar { background:#e8eef8; border-bottom:2px solid #1a3560; border-top:1px solid #b0bbcc; padding:5px 12px; display:flex; justify-content:space-between; align-items:center; font-size:8px; }
 .monroney-vin { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; letter-spacing:1.8px; font-size:9.5px; font-weight:700; }
 .monroney-powertrain { background:#1a3560; color:#c0d0e8; padding:3px 12px; font-size:7.5px; letter-spacing:0.4px; display:flex; gap:14px; flex-wrap:wrap; }
+.monroney-powertrain.gmc { background:#0f294f; }
+.monroney-powertrain.ford { background:#003478; }
+.monroney-powertrain.ram { background:#1c2a4a; }
 .monroney-body { display:flex; border-bottom:1px solid #ccc; }
 .monroney-col { flex:1; padding:6px 9px; font-size:7.5px; border-right:1.5px solid #ccc; }
 .monroney-col:last-child { border-right:none; flex:0 0 168px; }
